@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Face Recognition | Mahesh Lamsal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: white;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Poppins', sans-serif;
+    }
+    .card {
+      background-color: rgba(255, 255, 255, 0.1);
+      border: none;
+      border-radius: 20px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.5);
+      transition: transform 0.3s ease-in-out;
+    }
+    .card:hover {
+      transform: scale(1.02);
+    }
+    .footer {
+      position: absolute;
+      bottom: 15px;
+      width: 100%;
+      text-align: center;
+      font-size: 14px;
+      color: #ccc;
+    }
+  </style>
+</head>
+<body>
+  <div class="card p-5 text-center" style="width: 28rem;">
+    <h2 class="mb-4">👤 Face Recognition App</h2>
+    <p class="text-light mb-4">Upload an image to detect and recognize a face using Haar Cascade & LBPH algorithm.</p>
+    <form action="/predict" method="POST" enctype="multipart/form-data">
+      <input class="form-control mb-3" type="file" name="file" accept="image/*" required>
+      <button class="btn btn-success w-100" type="submit">Upload & Recognize</button>
+    </form>
+  </div>
+
+  <div class="footer">
+    Made by <strong>Mahesh Lamsal</strong> | Haar Cascade & LBPH Algorithm
+  </div>
+</body>
+</html>
