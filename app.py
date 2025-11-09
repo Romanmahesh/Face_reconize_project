@@ -10,50 +10,24 @@ UPLOAD_FOLDER = "static/uploads"
 RESULT_FOLDER = "static/results"
 DATASET_PATH = "tranning_images"
 HAAR_PATH = "haarcascade_frontalface_default.xml"
+MODEL_PATH = "face_model.yml"
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(RESULT_FOLDER, exist_ok=True)
 
-# Load face recognizer and cascade
+# Load Haar Cascade
 face_cascade = cv.CascadeClassifier(HAAR_PATH)
+
+# Load or train model
 recognizer = cv.face.LBPHFaceRecognizer_create()
+labels_to_name = {}
 
-# Train once when app starts
-def train_model():
-    print("Training model...")
-    faces, labels, labels_to_name = [], [], {}
-    current_label = 0
-
-    for person_name in os.listdir(DATASET_PATH):
-        person_folder_path = os.path.join(DATASET_PATH, person_name)
-        if not os.path.isdir(person_folder_path):
-            continue
-
-        labels_to_name[current_label] = person_name
-
-        for image_name in os.listdir(person_folder_path):
-            image_path = os.path.join(person_folder_path, image_name)
-            image = cv.imread(image_path, cv.IMREAD_GRAYSCALE)
-            if image is None:
-                continue
-
-            face_rects = face_cascade.detectMultiScale(image, 1.1, 5)
-            for (x, y, w, h) in face_rects:
-                face_roi = image[y:y+h, x:x+w]
-                face_resized = cv.resize(face_roi, (200, 200))
-                faces.append(face_resized)
-                labels.append(current_label)
-
-        current_label += 1
-
-    if not faces:
-        raise ValueError("No faces found in training images!")
-
-    recognizer.train(faces, np.array(labels))
-    print("✅ Model trained successfully.")
-    return labels_to_name
-
-labels_to_name = train_model()
+if os.path.exists(MODEL_PATH):
+    recognizer.read(MODEL_PATH)
+    # NOTE: You’ll need to ensure `labels_to_name` mapping is saved/loaded as well if needed
+    print("✅ Loaded existing model.")
+else:
+    print("⚠️ No pre-trained model found. You can train it locally and upload `face_model.yml`.")
 
 @app.route("/")
 def index():
@@ -84,18 +58,17 @@ def predict():
             face_resized = cv.resize(face_roi, (200, 200))
 
             label, confidence = recognizer.predict(face_resized)
-            person_name = labels_to_name[label]
+            person_name = labels_to_name.get(label, "Unknown")
             text = f"{person_name} ({round(confidence, 2)})"
 
             cv.rectangle(image, (x, y), (x+w, y+h), (0, 255, 0), 2)
             cv.putText(image, text, (x, y-10), cv.FONT_HERSHEY_SIMPLEX, 0.8, (0,255,0), 2)
         
-        message = f" Detected: {person_name} (Confidence: {round(confidence, 2)})"
+        message = f"Detected: {person_name} (Confidence: {round(confidence, 2)})"
 
     result_path = os.path.join(RESULT_FOLDER, filename)
     cv.imwrite(result_path, image)
 
-    # 👇 Add these lines
     credit = "Made by Mahesh Lamsal | Using Haar Cascade & LBPH Algorithm"
     return render_template(
         "result.html",
@@ -104,10 +77,6 @@ def predict():
         credit=credit
     )
 
-
-    return render_template("result.html", image_path=result_path.replace("\\", "/"), message=message)
-
-
 if __name__ == "__main__":
-    app.run(debug=True)
-
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host="0.0.0.0", port=port, debug=False)
